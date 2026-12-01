@@ -1,0 +1,38 @@
+name: Daily weather pipeline
+
+on:
+  schedule:
+    - cron: "17 11 * * *"     # every day at 11:17 UTC (6:17 am Eastern in winter)
+  workflow_dispatch:           # adds a "Run workflow" button for manual runs
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: pytest -q
+
+      - name: Run the pipeline
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python src/pipeline.py
+
+      - name: Save the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-log
+          path: logs/pipeline.log
